@@ -25,6 +25,7 @@ Value: RangeReplaceableCollection, Value.Element == Character {
     public var pattern: String
     public var placeholders: Placeholders
     public var hidden: Bool
+    public var ignores: ((Character) -> Bool)?
     
     //=------------------------------------------------------------------------=
     // MARK: Initializers
@@ -32,6 +33,18 @@ Value: RangeReplaceableCollection, Value.Element == Character {
     
     @inlinable public init(_ pattern: String, placeholders: Placeholders = .init(), hidden: Bool = false) {
         self.pattern = pattern; self.placeholders = placeholders; self.hidden = hidden
+    }
+    
+    //=------------------------------------------------------------------------=
+    // MARK: Comparisons
+    //=------------------------------------------------------------------------=
+    
+    /// Predicates cannot be compared, so only their presence is.
+    @inlinable public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.pattern == rhs.pattern
+        && lhs.placeholders == rhs.placeholders
+        && lhs.hidden == rhs.hidden
+        && (lhs.ignores == nil) == (rhs.ignores == nil)
     }
     
     //=------------------------------------------------------------------------=
@@ -74,6 +87,22 @@ Value: RangeReplaceableCollection, Value.Element == Character {
     ///
     @inlinable public func hidden(_ hidden: Bool = true) -> Self {
         var S0 = self;  S0.hidden = hidden; return S0
+    }
+    
+    /// Skips matching characters, instead of treating them as mismatches.
+    ///
+    /// Placeholders take precedence. Skipped characters are excluded from the
+    /// value and do not occupy placeholders, so text like `"12 34-56"` may be
+    /// pasted into a pattern of digits.
+    ///
+    /// ```
+    /// .pattern("##-##-##")
+    /// .placeholders("#") { $0.isASCII && $0.isNumber }
+    /// .ignoring { $0 == " " || $0 == "-" }
+    /// ```
+    ///
+    @inlinable public func ignoring(where predicate: @escaping (Character) -> Bool) -> Self {
+        var S0 = self;  S0.ignores = predicate; return S0
     }
 }
 
@@ -217,7 +246,14 @@ extension PatternTextStyle {
             if  let predicate = placeholders[pattern[qIndex]] {
                 guard cIndex != content.endIndex else { break matches }
                 let nonvirtual = content[cIndex]
-                guard predicate(nonvirtual) /**/ else { break matches }
+                guard predicate(nonvirtual) /**/ else {
+                    //=--------------------------=
+                    // Ignored
+                    //=--------------------------=
+                    guard let ignores = ignores, ignores(nonvirtual) else { break matches }
+                    content.formIndex(after: &cIndex)
+                    continue matches
+                }
                 //=------------------------------=
                 // (!) Some
                 //=------------------------------=
@@ -230,6 +266,14 @@ extension PatternTextStyle {
             //=----------------------------------=
             } else {
                 pattern.formIndex(after: &qIndex)
+            }
+        }
+        //=--------------------------------------=
+        // Ignored x Suffix
+        //=--------------------------------------=
+        if  let ignores = ignores {
+            while cIndex != content.endIndex, ignores(content[cIndex]) {
+                content.formIndex(after: &cIndex)
             }
         }
         //=--------------------------------------=
