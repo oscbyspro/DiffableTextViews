@@ -46,7 +46,7 @@ public struct DiffableTextFont {
     // MARK: Initializers
     //=------------------------------------------------------------------------=
     
-    @inlinable init(_ descriptor: UIFontDescriptor) {
+    @inlinable public init(_ descriptor: UIFontDescriptor) {
         self.descriptor = descriptor
     }
     
