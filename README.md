@@ -150,6 +150,7 @@ A style that processes characters laid out in custom patterns.
 | :chess_pawn: | Placeholders | Placeholders represent not-yet-assigned values |
 | :fist_raised: | Independance | Supports multiple placeholders with different rules |
 | :ghost: | Invisibility | Pattern suffix can easily be \\.hidden() |
+| :see_no_evil: | Leniency | Unwanted characters can be skipped with \\.ignoring(where:) |
 
 ### Examples
 
